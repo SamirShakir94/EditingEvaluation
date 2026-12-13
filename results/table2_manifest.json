@@ -1,0 +1,146 @@
+{
+  "reference": "https://arxiv.org/pdf/2410.18785#page=23",
+  "scope": "Table 2, Mistral-7B v0.1 base, CounterFact, CommonsenseQA dev, up to 100 edits",
+  "inputs": {
+    "model": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+    "active": "6d3dacdce1bcb39268431f434d31dbfeda5c1eff",
+    "hashes": {
+      "dev7.jsonl": "3210497fdaae614ac085d9eb873dd7f4d49b6f965a93adadc803e1229fd8a02a",
+      "demos7.json": "6269c0cbad34de112b4c7fd03eacbd6860d16a68dffe4711b3e4a62e706ec2d5",
+      "prompts": "40b8a7f1a6e77b0e724ded6bb17148b53c4879ccb11f53f31ac3bc38d8ff6942",
+      "counterfact.json": "d017056125178a13728594e66a801357a8db9ed7973a7425554bb4271de9fc6f",
+      "config.json": "cf25cdf4719f181d1d1d371973285d9afe9afde0d0c6a6fd48de857555ce1e0d",
+      "tokenizer.model": "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055",
+      "tokenizer_config.json": "ddb008229511e51607002ffe28925001c4a9ca4177dc4de3a655d085cc610b99",
+      "model.safetensors.index.json": "c94ab46aaf5fcca44720c10bcc498c1b0d9759d47534a396e3512edc451ebd06",
+      "model-00001-of-00002.safetensors": "9742cb4764964155b7a5f35eefad651f590006091ddeb536863d6c5865cca1b9",
+      "model-00002-of-00002.safetensors": "9bcf56354ec0c68b5f8e97b4f3b02d16af899a65b0868d6dba5a51c1b30f01cb"
+    }
+  },
+  "edit_order": "First 100 CounterFact records in file order (case IDs 0 through 99). The authors' exact order and numeric seed were not verified.",
+  "seed": 592,
+  "edit_dtype": "float32",
+  "inference": {
+    "dtype": "bfloat16",
+    "engine": "vLLM 0.7.3",
+    "temperature": 0,
+    "max_tokens": 256,
+    "stop": [
+      "\n"
+    ],
+    "demos": 7,
+    "questions": 1221,
+    "primary": "Last uppercase A-E anywhere, as in Active-Prompt. Can match inside words.",
+    "secondary": "Explicit answer is followed by a choice letter. Missing answers count as wrong."
+  },
+  "moments": {
+    "source": {
+      "source": "2185d0194c1cf91102164bf816d7a84b5e86822e5ae293ff11009c5bde9b80ca",
+      "seed": 1,
+      "examples": 100000,
+      "tokens": 71538497,
+      "sha": "f14c6dcef72209cbdadf372f3af4566a7bc29d98d596e1561bf9a1524f3fb04e"
+    },
+    "hashes": {
+      "model.layers.4.mlp.down_proj_float32_mom2_100000.npz": "9ad46d975cc0422290caa56112fbc52e824c733164a72d2c76e3685cab1e0232",
+      "model.layers.5.mlp.down_proj_float32_mom2_100000.npz": "15d14b5283f1ffd7298133c5ce17da3a5d12e2ef2d22327e639128f9092ebe61",
+      "model.layers.6.mlp.down_proj_float32_mom2_100000.npz": "e557a9256658974291f527560b03244d0ce4b5d5f62a2898c868fce9dee75bbe",
+      "model.layers.7.mlp.down_proj_float32_mom2_100000.npz": "025dc567b9e38c25d454ab4f860b602a0b0a04c6dd8f31aa4b11f00a88c060a6",
+      "model.layers.8.mlp.down_proj_float32_mom2_100000.npz": "6cd6274b7f60b710424037488db49fe818d1af5cef70a910eed2addb582c6059"
+    },
+    "forward": "BF16",
+    "accumulation": "FP32 with TF32 enabled",
+    "gpu": "NVIDIA L40S"
+  },
+  "runs": [
+    {
+      "method": "ROME",
+      "revision": "f990088378cd73ead90252e03bcd25fb0819069a",
+      "gpu": "NVIDIA L40S",
+      "config_sha256": "e8497a188a2affe7a9db3d0920a9914c32db7d1e003b65a5a12cb4e017d4d3df",
+      "case_count": 100,
+      "snapshot_sha256": {
+        "1": "b38df863a2d1abf2aecb0a0f974d06029da5259e183ddd0cad5aa5edbc3be3a8",
+        "5": "d699bfbdc6ba329cc01c8cae692af90b3df5010109c232f0374e2c4d30c3d28f",
+        "10": "522b48fb2ec8ebc2b25aabe420799d6c555b12b0e0b1c8f9916f380f6a8fb8e5",
+        "20": "fedd307df645c763fca0276ae92802e2ec6ffb27cff44e9a389405a42eb9a26f",
+        "50": "1404319d62098acf9fd34331690b2cd93e4609ec1d42b2ad5409b7cc2699b274",
+        "100": "e78dc482008de30e9ec7ff1c440ecd5e46b2a430eabdc9a9a2d9fffaf313d4c4"
+      }
+    },
+    {
+      "method": "KN",
+      "revision": "176bbb48d229fc239700440b241c3377f31619ab",
+      "gpu": "NVIDIA L40S",
+      "config_sha256": "0c65140d8b7bd3c4bee765de64666c3fbc10846a7e9f6359babac8a4771dc993",
+      "case_count": 100,
+      "snapshot_sha256": {
+        "10": "efff29fe4ead4620f168fd911af8e1c474bb49502415def4d5eb1e7d134b299c",
+        "50": "8305df2abdbdf6aef57e9987d85c668ad14debf0eeb80bf092b418d445a7111b",
+        "100": "aed8128a414658c2c2c781c5762f7641dfd1a90ab1439117513b62c4240b9607"
+      },
+      "unknown_target_count": 92
+    },
+    {
+      "method": "MEMIT",
+      "revision": "4f4c66fbaadbb1b8a8138eef0d7f0823dc17e988",
+      "gpu": "NVIDIA L40S",
+      "config_sha256": "bf782457ff61f67268b72a2b7912bd1e55dbf0c5baedfae5295ea6a013cc9bc4",
+      "case_count": 100,
+      "snapshot_sha256": {
+        "1": "4f24d9d58361dbda33fbc375c4852973a5c6261d4ae14e73bda7338d12ac69f6",
+        "5": "032c37dd476cc2041173585432e7c89110c0fd6e65044d8f4d15aa06e099bc80",
+        "10": "487118a73c17b0d43aad0368386300ab396f2676043895234ead3baca43f6107",
+        "20": "08007ad365cc5bba79bd1b3e3f3a45afdb945506d962c6efdca8fa6eab1677f7",
+        "50": "2731e5facdf7b14a8c927a5f959f00a2d6445b15646e14dece4b6987e9c69baa",
+        "100": "ba817d73f99bd8c8dcf6d8b0ffac74b86f5e8651fc6508c66b448b2518e50c6f"
+      },
+      "solver": "Woodbury"
+    },
+    {
+      "method": "PMET",
+      "revision": "4f4c66fbaadbb1b8a8138eef0d7f0823dc17e988",
+      "gpu": "NVIDIA L40S",
+      "config_sha256": "8091c4b549b55833ae534f6139fa6adbb29a863a288cc0c15a5cfad885fae63b",
+      "case_count": 100,
+      "snapshot_sha256": {
+        "1": "3793d4e0a5de9e62f13f77b25a471b9e1c3b4fa7fcc86620bee49e52088241e5",
+        "5": "e54684256ee4e72ed22109aa9cef97bed12581aa0aaea0d86a8f2045bb2784e3",
+        "10": "9a06d41c5b8e8f34ea1c72308065d1ac76b4108a6389ff5607974eb61599150f",
+        "20": "ac6898d0af8cb78ea67381fee35a8c60c0415cf6dbdf56933195daf474803c3d",
+        "50": "6b94d20c1e16d7e4617666d01fce6513c50e2183e49e1b0e3f1c2538b44cf5b7",
+        "100": "9f48c9a67bfe36458ad8e9703699bbc3ae56cbadb5286427675468b14c24684a"
+      },
+      "solver": "Woodbury"
+    },
+    {
+      "method": "MEMIT",
+      "revision": "8b1ea750658e0955612c88c9314903c317307f18",
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "config_sha256": "bf782457ff61f67268b72a2b7912bd1e55dbf0c5baedfae5295ea6a013cc9bc4",
+      "case_count": 100,
+      "snapshot_sha256": {
+        "100": "9ddf33d3a62b30d163b4743f2f646ac0968c08821b8edaeab28c1b36ad039aa4"
+      },
+      "solver": "original"
+    },
+    {
+      "method": "PMET",
+      "revision": "8b1ea750658e0955612c88c9314903c317307f18",
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "config_sha256": "8091c4b549b55833ae534f6139fa6adbb29a863a288cc0c15a5cfad885fae63b",
+      "case_count": 20,
+      "snapshot_sha256": {
+        "10": "36e1edffa459053157a726ea12b6b448e597c9f98fbb791e2605c15736dcb017",
+        "20": "5d6fa90aa68cff2c52ba770c14edb83bf22da98b50abfad77c23f4f94b4872e3"
+      },
+      "solver": "original"
+    }
+  ],
+  "caveats": [
+    "Prompt, generation and parsing details are reconstructed. Exact numerical replication is not established.",
+    "The 100-edit ROME response scored correct by the primary parser contained Dutch. No explicit answer was given.",
+    "KN uses raw string to token ID conversion. 92 of 100 targets mapped to the unknown token.",
+    "The verification runs changed GPU and solver together. Both use the same Wikipedia moments. Preference compares the new and old continuations by mean conditional log probability per token."
+  ]
+}

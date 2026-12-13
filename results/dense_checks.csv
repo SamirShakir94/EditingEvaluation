@@ -1,0 +1,4 @@
+method,edits,questions,paper_pct,fast_L40S_pct,original_A100_pct,original_correct,before_prefer_new,after_prefer_new
+PMET,10,1221,37.92,69.53,69.94,854,,
+PMET,20,1221,0.00,69.12,69.45,848,1,17
+MEMIT,100,1221,31.78,55.12,52.83,645,16,78
