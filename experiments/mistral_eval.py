@@ -1,6 +1,7 @@
 """Seven-shot CSQA generation with vLLM 0.7.3, single GPU, v0 engine."""
 import csv
 import gzip
+import os
 import json
 from pathlib import Path
 import re
@@ -33,17 +34,21 @@ def evaluate(out, steps):
             # No attention state from a different weight snapshot may be reused.
             if not engine.llm_engine.reset_prefix_cache():
                 raise RuntimeError('Failed to clear prior checkpoint cache')
-            path = out / f"layer-{step}.safetensors"
+            path = Path(os.environ.get("SNAPSHOTS", out)) / f"layer-{step}.safetensors"
             meta = json.loads((out / "edits.json").read_text())
             assert digest(path) == meta["snapshots"][str(step)]
             model = engine.llm_engine.model_executor.driver_worker.model_runner.model
-            weight = model.get_parameter(WEIGHT)
+            tensors = load_file(str(path))
+            assert sorted(tensors) == sorted(meta.get("weights", [WEIGHT]))
             with torch.inference_mode():
-                source = load_file(str(path))[WEIGHT].to(weight)
-                assert source.shape == weight.shape
-                weight.copy_(source)
-                assert torch.equal(weight, source)
+                for name, tensor in tensors.items():
+                    weight = model.get_parameter(name)
+                    source = tensor.to(weight)
+                    assert source.shape == weight.shape
+                    weight.copy_(source)
+                    assert torch.equal(weight, source)
                 torch.cuda.synchronize()
+            del tensors
         print("GENERATING", step, flush=True)
         answers = engine.generate(queries, params, use_tqdm=False)
         assert len(answers) == len(rows)
@@ -66,5 +71,6 @@ def evaluate(out, steps):
 
 
 if __name__ == "__main__":
-    evaluate(Path(sys.argv[1]), STEPS if sys.argv[2] == "edited" else [int(sys.argv[2])])
-
+    mode = sys.argv[2]
+    steps = {"edited": STEPS, "MEMIT": STEPS, "PMET": STEPS, "KN": (10, 50, 100)}
+    evaluate(Path(sys.argv[1]), steps[mode] if mode in steps else [int(mode)])

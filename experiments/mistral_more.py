@@ -1,0 +1,73 @@
+"""Run an additional Table 2 editor on a fresh base model."""
+from pathlib import Path
+import json
+import os
+import random
+import sys
+import time
+import torch
+from safetensors.torch import save_file
+from run import ROOT, AutoTokenizer, AutoModelForCausalLM, request
+from mistral_inputs import STEPS, digest
+
+
+def main(method, out):
+    if method == "KN":
+        from fastedit.methods.kn import KNHyperParams as Params, apply_kn_to_model as edit
+    elif method == "MEMIT":
+        from fastedit.methods.memit import MEMITHyperParams as Params, apply_memit_to_model as edit
+    elif method == "PMET":
+        from fastedit.methods.pmet import PMETHyperParams as Params, apply_pmet_to_model as edit
+    else:
+        raise ValueError(method)
+    random.seed(592)
+    torch.manual_seed(592)
+    cfg = ROOT / f"hparams/{method}/mistral-7b.yaml"
+    hp = Params.from_hparams(str(cfg))
+    if method != "KN":
+        hp.stats_dir = "stats"
+        assert hp.layers == [4, 5, 6, 7, 8]
+        for layer in hp.layers:
+            p = Path(hp.stats_dir) / hp.model_name.replace("/", "_") / "wikipedia_stats"
+            assert (p / f"model.layers.{layer}.mlp.down_proj_float32_mom2_100000.npz").exists()
+    records = json.loads(Path("counterfact.json").read_text())[:100]
+    tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
+    tok.pad_token = tok.eos_token
+    tok.padding_side = "right"
+    model = AutoModelForCausalLM.from_pretrained(
+        "mistral", torch_dtype=torch.float32, local_files_only=True,
+        use_safetensors=True).eval().cuda()
+    model.requires_grad_(False)
+    model.config._name_or_path = hp.model_name
+    layers = range(32) if method == "KN" else hp.layers
+    params = {k: model.get_parameter(k) for k in
+              (f"model.layers.{i}.mlp.down_proj.weight" for i in layers)}
+    meta = dict(method=method, seed=592, config=digest(cfg), case_ids=[r["case_id"] for r in records],
+                weights=list(params), gpu=torch.cuda.get_device_name(), torch=torch.__version__,
+                snapshots={}, updates=[], unknown_targets=[])
+    start = time.monotonic()
+    for n, row in enumerate(records, 1):
+        item = request(row)
+        item["case_id"] = row["case_id"]
+        if method == "KN":
+            item["prompt"] = item["prompt"].format(item["subject"])
+            item["ground_truth"] = row["requested_rewrite"]["target_true"]["str"]
+            if tok.convert_tokens_to_ids(item["target_new"]) == tok.unk_token_id:
+                meta["unknown_targets"].append(n)
+        versions = [w._version for w in params.values()]
+        edit(model, tok, [item], hp)
+        changed = sum(w._version != v for w, v in zip(params.values(), versions))
+        meta["updates"].append(changed)
+        print("EDIT", n, changed, round(time.monotonic()-start, 1), flush=True)
+        if n in ((10, 50, 100) if method == "KN" else STEPS):
+            path = Path(os.environ["SNAPSHOTS"]) / f"layer-{n}.safetensors"
+            tensors = {k: w.detach().bfloat16().cpu().contiguous() for k, w in params.items()}
+            assert all(torch.isfinite(t).all() for t in tensors.values())
+            save_file(tensors, str(path))
+            del tensors
+            meta["snapshots"][n] = digest(path)
+            (out / "edits.json").write_text(json.dumps(meta, indent=2))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], Path(sys.argv[2]))
