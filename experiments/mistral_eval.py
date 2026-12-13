@@ -23,13 +23,16 @@ def evaluate(out, steps):
 
     rows = prompts()
     engine = LLM(model=str(Path("mistral").resolve()), dtype="bfloat16",
-                 enforce_eager=True, enable_prefix_caching=False, seed=592,
+                 enforce_eager=True, enable_prefix_caching=True, disable_sliding_window=True, seed=592,
                  max_model_len=2048, max_num_seqs=128, gpu_memory_utilization=0.87)
     params = SamplingParams(temperature=0, max_tokens=256, stop=["\n"])
     queries = [r[2] for r in rows]
     for step in steps:
         start = time.monotonic()
         if step:
+            # No attention state from a different weight snapshot may be reused.
+            if not engine.llm_engine.reset_prefix_cache():
+                raise RuntimeError('Failed to clear prior checkpoint cache')
             path = out / f"layer-{step}.safetensors"
             meta = json.loads((out / "edits.json").read_text())
             assert digest(path) == meta["snapshots"][str(step)]
@@ -64,3 +67,4 @@ def evaluate(out, steps):
 
 if __name__ == "__main__":
     evaluate(Path(sys.argv[1]), STEPS if sys.argv[2] == "edited" else [int(sys.argv[2])])
+
