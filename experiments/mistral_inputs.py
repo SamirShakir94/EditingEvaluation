@@ -2,7 +2,6 @@
 from pathlib import Path
 import hashlib
 import json
-import requests
 
 REV = "27d67f1b5f57dc0953326b2601d68371d40ea8da"
 ACTIVE = "6d3dacdce1bcb39268431f434d31dbfeda5c1eff"
@@ -19,6 +18,7 @@ def digest(path):
 
 
 def get(path, url, expected=None):
+    import requests
     path = Path(path)
     if not path.exists():
         tmp = path.with_suffix(path.suffix + ".tmp")

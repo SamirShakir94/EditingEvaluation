@@ -138,3 +138,34 @@ if (root/"orders.csv").exists():
 if (root/"comparison.csv").exists():
     method_plot()
     qa_plot()
+
+
+def mistral_plot():
+    rows = read("mistral.csv")
+    frame("MISTRAL-7B v0.1    /    ROME    /    COUNTERFACT",
+          "CommonsenseQA accuracy after sequential edits",
+          "Each checkpoint uses 1,221 development questions and seven worked examples. Higher accuracy is better.")
+    for i, (name, color) in enumerate([("Paper, Table 2", INK), ("Our run", TEAL)]):
+        x = 74 + 282*i
+        rect(x, 258, 25, 18, color)
+        txt(x+38, 267, name, 24, color, True)
+    txt(1522, 267, "Accuracy (%)", 23, SOFT, True, "rm")
+    for p in range(0, 101, 20):
+        y = 670 - 3.2*p
+        txt(124, y, str(p), 21, SOFT, False, "rm")
+        rect(144, y, 1378, 1, LIGHT)
+    for i, row in enumerate(rows):
+        x = 243 + i*196
+        for dx, key, color in [(-41, "paper_pct", INK), (41, "reproduced_pct", TEAL)]:
+            val = float(row[key])
+            h = 3.2*val
+            if h:
+                rect(x+dx-35, 670-h, 70, h, color)
+            txt(x+dx, 648-h, f"{val:.2f}", 23, color, True, "mm")
+        txt(x, 706, row["edits"], 26, INK, True, "mm")
+    txt(833, 755, "Number of edits", 24, SOFT, True, "mm")
+    finish("mistral.png", "Our run uses the first 100 CounterFact records and scores the last uppercase A-E. The paper's exact edit order is unknown.")
+
+
+if (root/"mistral.csv").exists():
+    mistral_plot()
