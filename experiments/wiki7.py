@@ -18,11 +18,11 @@ with pa.memory_map(sys.argv[1], "r") as f:
     ids = list(range(len(data)))
     random.Random(1).shuffle(ids)
     ids = ids[:100000]
-    texts = data.select(["text"]).take(pa.array(ids))["text"]
+    texts = data["text"]
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tokens = []
     for i in range(0, len(ids), 500):
-        tokens.extend(tok(texts.slice(i, 500).to_pylist(), max_length=4096,
+        tokens.extend(tok([texts[k].as_py() for k in ids[i:i+500]], max_length=4096,
                           truncation=True, return_attention_mask=False)["input_ids"])
         if i % 10000 == 0:
             print(i, flush=True)
