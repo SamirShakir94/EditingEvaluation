@@ -169,3 +169,35 @@ def mistral_plot():
 
 if (root/"mistral.csv").exists():
     mistral_plot()
+
+
+def table2_plot():
+    data = {(r["method"], int(r["edits"])): r for r in read("table2.csv")}
+    base = data["Unedited", 0]
+    frame("MISTRAL-7B v0.1    /    COUNTERFACT    /    COMMONSENSEQA",
+          "How well did each editor preserve accuracy?",
+          f'Unedited accuracy was {base["paper_pct"]}% in the paper and {base["reproduced_pct"]}% in our run. Each test covers 1,221 questions.')
+    for j, step in enumerate([10, 50, 100]):
+        x = 300 + j*415
+        txt(x+171, 277, f"{step} edits", 31, INK, True, "mm")
+        for dx, label, color in [(60, "Paper", SOFT), (190, "Ours", TEAL), (320, "Gap", SOFT)]:
+            txt(x+dx, 333, label, 24, color, True, "mm")
+    for i, method in enumerate(["ROME", "MEMIT", "PMET", "KN"]):
+        y = 408 + i*91
+        rect(72, y-45, 1456, 2, LIGHT)
+        txt(76, y, method, 31, INK, True)
+        for j, step in enumerate([10, 50, 100]):
+            row = data[method, step]
+            x = 300 + j*415
+            rect(x-14, y-29, 2, 58, LIGHT)
+            txt(x+60, y, row["paper_pct"]+"%", 26, INK, False, "mm")
+            txt(x+190, y, row["reproduced_pct"]+"%", 27, TEAL, True, "mm")
+            gap = float(row["gap_pp"])
+            txt(x+320, y, f"{gap:+.2f}", 25, SOFT, False, "mm")
+    txt(74, 751, "Gap is our score minus Table 2 in percentage points. Both scores are rounded to two decimal places.", 23, SOFT)
+    n = data["KN", 100]["unknown_kn_targets"]
+    finish("table2.png", f"KN mapped {n} of 100 target strings to an unknown token. Scores use the last uppercase A-E, including letters inside words.")
+
+
+if (root/"table2.csv").exists():
+    table2_plot()
