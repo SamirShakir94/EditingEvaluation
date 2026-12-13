@@ -30,7 +30,7 @@ if Path("progress7.json").exists():
     assert progress["source"] == meta["sha"]
     start = progress["done"]
     for i in layers:
-        stats[i].load(f"partial7-{start}-{i}.npz")
+        stats[i].load(f"stats/partial7-{start}-{i}.npz")
         stats[i].mom2.to_("cuda")
 
 
@@ -63,21 +63,21 @@ with torch.inference_mode():
             torch.cuda.synchronize()
             print("ARTICLES", start, "TOKENS", stats[4].mom2.count,
                   "SECONDS", round(time.monotonic() - begin, 1), flush=True)
-        if start in (10000, 35000, 65000, 90000):
+        if start in (500, 10000, 35000, 65000, 90000):
             for i in layers:
-                stats[i].save(f"partial7-{start}-{i}.npz")
+                stats[i].save(f"stats/partial7-{start}-{i}.npz")
             tmp = Path("progress7.tmp")
             tmp.write_text(json.dumps(dict(source=meta["sha"], done=start)))
             tmp.replace("progress7.json")
             if checkpoint:
                 for i in layers:
-                    Path(f"partial7-{checkpoint}-{i}.npz").unlink()
+                    Path(f"stats/partial7-{checkpoint}-{i}.npz").unlink()
             checkpoint = start
 hashes = {}
 for i, obj in stats.items():
     assert obj.mom2.count == meta["tokens"] and torch.isfinite(obj.mom2.mom2).all()
     path = folder / f"model.layers.{i}.mlp.down_proj_float32_mom2_100000.npz"
-    save_cached_state(path, obj, {"sample_size": 100000})
+    save_cached_state(str(path), obj, {"sample_size": 100000})
     hashes[path.name] = digest(path)
     print(path, hashes[path.name], flush=True)
 Path("moments7.json").write_text(json.dumps(dict(source=meta, hashes=hashes,
