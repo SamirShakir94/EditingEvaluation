@@ -23,11 +23,11 @@ def main(method, out):
         from fastedit.methods.pmet import PMETHyperParams as Params, apply_pmet_to_model as edit
     else:
         raise ValueError(method)
-    diagnostic = os.getenv("PMET_CHECK")
+    diagnostic = os.getenv("PMET_CHECK") or os.getenv("MEMIT_CHECK")
     if diagnostic:
-        assert method == "PMET" and not direct
+        assert method in ("PMET", "MEMIT") and not direct
         assert diagnostic in ("seed42", "reverse", "no_bos", "left", "control")
-        limit = 20
+        limit = 20 if method == "PMET" else 100
     seed = 42 if diagnostic == "seed42" else 592
     random.seed(seed)
     torch.manual_seed(seed)
