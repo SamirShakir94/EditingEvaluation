@@ -1,0 +1,66 @@
+"""Seven-shot CSQA generation with vLLM 0.7.3, single GPU, v0 engine."""
+import csv
+import gzip
+import json
+from pathlib import Path
+import re
+import sys
+import time
+
+from mistral_inputs import prompts, STEPS, WEIGHT, digest
+
+
+def parse(text):
+    letters = re.findall("[A-E]", text)
+    explicit = re.findall(r"(?i:\banswer is)\s*\(?([A-E])\b", text)
+    return (letters or [""])[-1], (explicit or [""])[-1]
+
+
+def evaluate(out, steps):
+    import torch
+    from safetensors.torch import load_file
+    from vllm import LLM, SamplingParams
+
+    rows = prompts()
+    engine = LLM(model=str(Path("mistral").resolve()), dtype="bfloat16",
+                 enforce_eager=True, enable_prefix_caching=False, seed=592,
+                 max_model_len=2048, max_num_seqs=128, gpu_memory_utilization=0.87)
+    params = SamplingParams(temperature=0, max_tokens=256, stop=["\n"])
+    queries = [r[2] for r in rows]
+    for step in steps:
+        start = time.monotonic()
+        if step:
+            path = out / f"layer-{step}.safetensors"
+            meta = json.loads((out / "edits.json").read_text())
+            assert digest(path) == meta["snapshots"][str(step)]
+            model = engine.llm_engine.model_executor.driver_worker.model_runner.model
+            weight = model.get_parameter(WEIGHT)
+            with torch.inference_mode():
+                source = load_file(str(path))[WEIGHT].to(weight)
+                assert source.shape == weight.shape
+                weight.copy_(source)
+                assert torch.equal(weight, source)
+                torch.cuda.synchronize()
+        print("GENERATING", step, flush=True)
+        answers = engine.generate(queries, params, use_tqdm=False)
+        assert len(answers) == len(rows)
+        scores = []
+        with gzip.open(out / f"raw-{step}.jsonl.gz", "wt", encoding="utf8") as stream:
+            for (qid, gold, prompt), answer in zip(rows, answers):
+                assert answer.prompt == prompt
+                result = answer.outputs[0]
+                print(json.dumps([qid, result.text]), file=stream)
+                pred, strict = parse(result.text)
+                scores.append(dict(id=qid, gold=gold, pred=pred, strict=strict,
+                                   tokens=len(result.token_ids), finish=result.finish_reason))
+        with (out / f"qa-{step}.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(scores[0]))
+            writer.writeheader()
+            writer.writerows(scores)
+        print("SCORED", step, len(scores),
+              *(sum(r[k] == r["gold"] for r in scores) for k in ("pred", "strict")),
+              round(time.monotonic()-start, 1), flush=True)
+
+
+if __name__ == "__main__":
+    evaluate(Path(sys.argv[1]), STEPS if sys.argv[2] == "edited" else [int(sys.argv[2])])
