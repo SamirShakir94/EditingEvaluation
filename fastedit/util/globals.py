@@ -42,7 +42,7 @@ def get_handler(path, log_name):
 #
 #     return run_dir
 
-with open("/mnt/sdb/liqi/workspace/editing-analysis/edit-evaluation/globals.yml", "r") as stream:
+with open(Path(__file__).resolve().parents[2] / "globals.yml", "r") as stream:
     data = yaml.safe_load(stream)
     
     

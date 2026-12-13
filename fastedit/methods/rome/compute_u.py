@@ -8,7 +8,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from ..rome import repr_tools
 from ...util.globals import *
 
-from .layer_stats import layer_stats
+
 from .rome_hparams import ROMEHyperParams
 
 # Cache variables
@@ -39,6 +39,7 @@ def get_inv_cov(
             f"Retrieving inverse covariance statistics for {model_name} @ {layer_name}. "
             f"The result will be cached to avoid repetitive computation."
         )
+        from .layer_stats import layer_stats
         stat = layer_stats(
             model,
             tok,
