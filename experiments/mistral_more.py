@@ -26,6 +26,7 @@ def main(method, out):
     hp = Params.from_hparams(str(cfg))
     if method != "KN":
         hp.stats_dir = "stats"
+        hp.fixed_moments = True
         assert hp.layers == [4, 5, 6, 7, 8]
         for layer in hp.layers:
             p = Path(hp.stats_dir) / hp.model_name.replace("/", "_") / "wikipedia_stats"

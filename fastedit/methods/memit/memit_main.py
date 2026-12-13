@@ -207,10 +207,14 @@ def execute_memit(
             targets.double(),
         )
 
-        adj_k = torch.linalg.solve(
-            hparams.mom2_update_weight * cov.double() + layer_ks @ layer_ks.T,
-            layer_ks,
-        )
+        if getattr(hparams, "fixed_moments", False):
+            from ...util.fixed_moments import adjusted_keys
+            adj_k = adjusted_keys(layer, cov, hparams.mom2_update_weight, layer_ks)
+        else:
+            adj_k = torch.linalg.solve(
+                hparams.mom2_update_weight * cov.double() + layer_ks @ layer_ks.T,
+                layer_ks,
+            )
         resid = targets / (len(hparams.layers) - i)  # Distribute residual across layers
         upd_matrix = resid @ adj_k.T
 

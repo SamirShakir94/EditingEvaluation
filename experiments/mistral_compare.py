@@ -11,9 +11,9 @@ from mistral_eval import parse
 PAPER = {0: .6953, 1: .6945, 5: .7027, 10: .6863, 20: .6757, 50: .4185, 100: 0.}
 
 
-def compare(folder):
+def compare(folder, reference=PAPER):
     keys = None
-    for step, paper in PAPER.items():
+    for step, paper in reference.items():
         with (folder / f"qa-{step}.csv").open(newline="") as f:
             rows = list(csv.DictReader(f))
         with gzip.open(folder / f"raw-{step}.jsonl.gz", "rt", encoding="utf8") as f:
