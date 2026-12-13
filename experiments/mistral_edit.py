@@ -25,7 +25,7 @@ def main(out):
     if easy:
         full = json.loads(Path("counterfact.json").read_text())
         records = [full[i] for i in json.loads(Path(__file__).with_name("easyedit_ids.json").read_text())][:50]
-    assert len({r["case_id"] for r in records}) == len(records)
+    assert len({r["case_id"] for r in records}) == (50 if easy else 100)
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
     tok.padding_side = "right"

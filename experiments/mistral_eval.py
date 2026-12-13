@@ -75,4 +75,8 @@ if __name__ == "__main__":
     steps = {"edited": STEPS, "MEMIT": STEPS, "PMET": STEPS, "KN": (10, 50, 100)}
     if os.getenv("ORIGINAL_SOLVE") == "1" or os.getenv("PMET_CHECK"):
         steps.update(PMET=(10, 20), MEMIT=(100,))
+    # Use the saved steps for diagnostic runs with a single checkpoint.
+    if mode in steps and (os.getenv("MEMIT_CHECK") or os.getenv("PMET_CHECK")):
+        meta = json.loads((Path(sys.argv[1]) / "edits.json").read_text())
+        steps[mode] = tuple(sorted(map(int, meta["snapshots"])))
     evaluate(Path(sys.argv[1]), steps[mode] if mode in steps else [int(mode)])

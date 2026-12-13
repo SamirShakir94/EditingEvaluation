@@ -1,0 +1,21 @@
+job,method,gpu,context_mode,split,order,seed,padding,omit_pmet_bos,edits,questions,paper_pct,correct,reproduced_pct,gap_pp,missing,explicit_correct,explicit_pct,missing_explicit,length_limit,prefer_new_before,prefer_new_after
+3135268,PMET,NVIDIA L40S,generated,ROME raw,forward,592,right,0,10,1221,37.92,849,69.53,+31.61,0,849,69.53,0,0,,
+3135268,PMET,NVIDIA L40S,generated,ROME raw,forward,592,right,0,20,1221,0.00,844,69.12,+69.12,0,844,69.12,0,0,1,14
+3135269,PMET,NVIDIA L40S,generated,ROME raw,forward,42,right,0,10,1221,37.92,848,69.45,+31.53,0,848,69.45,0,0,,
+3135269,PMET,NVIDIA L40S,generated,ROME raw,forward,42,right,0,20,1221,0.00,846,69.29,+69.29,0,846,69.29,0,0,1,14
+3135270,PMET,NVIDIA L40S,generated,ROME raw,forward,592,right,1,10,1221,37.92,852,69.78,+31.86,0,852,69.78,0,0,,
+3135270,PMET,NVIDIA L40S,generated,ROME raw,forward,592,right,1,20,1221,0.00,852,69.78,+69.78,0,852,69.78,0,0,1,20
+3135271,PMET,NVIDIA L40S,generated,ROME raw,reverse,592,right,0,10,1221,37.92,852,69.78,+31.86,0,852,69.78,0,0,,
+3135271,PMET,NVIDIA L40S,generated,ROME raw,reverse,592,right,0,20,1221,0.00,850,69.62,+69.62,0,850,69.62,0,0,1,14
+3135272,PMET,NVIDIA L40S,generated,ROME raw,forward,592,left,0,10,1221,37.92,848,69.45,+31.53,0,848,69.45,0,0,,
+3135272,PMET,NVIDIA L40S,generated,ROME raw,forward,592,left,0,20,1221,0.00,0,0.00,+0.00,1221,0,0.00,1221,1221,1,9
+3135281,PMET,NVIDIA L40S,generated,ROME raw,forward,42,left,0,10,1221,37.92,343,28.09,-9.83,199,339,27.76,231,106,,
+3135281,PMET,NVIDIA L40S,generated,ROME raw,forward,42,left,0,20,1221,0.00,0,0.00,+0.00,1221,0,0.00,1221,0,1,8
+3135280,PMET,NVIDIA L40S,generated,ROME raw,forward,42,left,0,50,1221,0.00,239,19.57,+19.57,0,0,0.00,1221,1221,4,28
+3135279,PMET,NVIDIA L40S,generated,ROME raw,forward,42,left,0,100,1221,0.00,0,0.00,+0.00,1221,0,0.00,1221,1108,16,57
+3135273,MEMIT,NVIDIA L40S,generated,ROME raw,forward,42,right,0,100,1221,31.78,250,20.48,-11.30,4,0,0.00,1221,1221,16,58
+3135274,MEMIT,NVIDIA L40S,generated,ROME raw,reverse,592,right,0,100,1221,31.78,623,51.02,+19.24,0,623,51.02,0,0,16,87
+3135294,ROME,NVIDIA A100-SXM4-80GB,generated,EasyEdit,forward,42,right,0,50,1221,41.85,518,42.42,+0.57,0,518,42.42,0,0,,
+3135295,PMET,NVIDIA A100-SXM4-80GB,generated,EasyEdit,forward,42,left,0,10,1221,37.92,848,69.45,+31.53,2,848,69.45,2,1,,
+3135295,PMET,NVIDIA A100-SXM4-80GB,generated,EasyEdit,forward,42,left,0,20,1221,0.00,0,0.00,+0.00,1221,0,0.00,1221,1220,1,9
+3135306,PMET,NVIDIA L40S,fixed_control,ROME raw,forward,592,left,0,20,1221,0.00,0,0.00,+0.00,1221,0,0.00,1221,0,1,10

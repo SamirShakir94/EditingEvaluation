@@ -11,7 +11,13 @@ git -C "$repo" rev-parse HEAD >> "$out/revisions.txt"
 if [[ ! -s "$out/qa-0.csv" ]]; then
     infer7/bin/python -u "$repo/experiments/mistral_eval.py" "$out" 0
 fi
-if [[ ! -s "$out/layer-100.safetensors" ]]; then
+last=100
+mode=edited
+if [[ "${EASY_SPLIT:-0}" == 1 ]]; then
+    last=50
+    mode=50
+fi
+if [[ ! -s "$out/layer-$last.safetensors" ]]; then
     venv/bin/python -u "$repo/experiments/mistral_edit.py" "$out"
 fi
-infer7/bin/python -u "$repo/experiments/mistral_eval.py" "$out" edited
+infer7/bin/python -u "$repo/experiments/mistral_eval.py" "$out" "$mode"
