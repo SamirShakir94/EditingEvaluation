@@ -95,6 +95,7 @@ def main():
     p.add_argument("--order", choices=ORDERS, default="original")
     p.add_argument("--count", type=int, choices=[1, 10, 50, 100], default=50)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--csqa", action="store_true")
     args = p.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
@@ -121,6 +122,9 @@ def main():
     encoded = {i: [(kind, encode(tok, records[i], q)) for kind,q in probes(records[i])]
                for i in order}
     immediate = {}
+    if args.csqa:
+        from commonsense import Commonsense
+        benchmark = Commonsense(tok, out)
 
     def snapshot(step):
         subset = order[:step] if step else order
@@ -147,6 +151,8 @@ def main():
         with (out/"summary.jsonl").open("a") as f:
             print(json.dumps(row), file=f)
         print("RESULT", json.dumps(row), flush=True)
+        if args.csqa:
+            benchmark.evaluate(model, step)
 
     snapshot(0)
     torch.manual_seed(592)
