@@ -129,7 +129,7 @@ def qa_plot():
             for j,method in enumerate(["ROME","MEMIT"]):
                 row=next(r for r in data if r["method"]==method and int(r["edits"])==step)
                 txt(x+335+235*j,y,f"{float(row[key]):.1%}",32,INK,False,"rm")
-    finish("commonsense.png","Unrestricted scoring counts nonletters as wrong. We used answer-only prompts, so these scores differ in method from the paper.")
+    finish("commonsense.png","Only uppercase A–E count as valid. The unedited model chose B on 1,004 of 1,221 questions in this answer-only prompt.")
 
 
 if (root/"orders.csv").exists():

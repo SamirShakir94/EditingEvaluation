@@ -29,6 +29,8 @@ def compare(rome, memit):
             for field in ("greedy", "forced_choice"):
                 result[field + "_correct"] = sum(x[field] == x["answer"] for x in items)
                 result[field + "_accuracy"] = round(result[field + "_correct"]/len(items), 6)
+            for letter in "ABCDE":
+                result["answers_" + letter] = sum(x["greedy"] == letter for x in items)
             result["valid_letters"] = sum(x["greedy"] != "-" for x in items)
             result["changed_choices"] = sum(x["forced_choice"] != y["forced_choice"]
                                             for x,y in zip(items, reference))
