@@ -73,4 +73,6 @@ def evaluate(out, steps):
 if __name__ == "__main__":
     mode = sys.argv[2]
     steps = {"edited": STEPS, "MEMIT": STEPS, "PMET": STEPS, "KN": (10, 50, 100)}
+    if os.getenv("ORIGINAL_SOLVE") == "1":
+        steps.update(PMET=(10, 20), MEMIT=(100,))
     evaluate(Path(sys.argv[1]), steps[mode] if mode in steps else [int(mode)])

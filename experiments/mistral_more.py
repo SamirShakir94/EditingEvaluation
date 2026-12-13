@@ -9,9 +9,12 @@ import torch
 from safetensors.torch import save_file
 from run import ROOT, AutoTokenizer, AutoModelForCausalLM, request
 from mistral_inputs import STEPS, digest
+from run import preferences
 
 
 def main(method, out):
+    direct = os.getenv("ORIGINAL_SOLVE") == "1"
+    limit = 20 if direct and method == "PMET" else 100
     if method == "KN":
         from fastedit.methods.kn import KNHyperParams as Params, apply_kn_to_model as edit
     elif method == "MEMIT":
@@ -26,7 +29,7 @@ def main(method, out):
     hp = Params.from_hparams(str(cfg))
     if method != "KN":
         hp.stats_dir = "stats"
-        hp.fixed_moments = True
+        hp.fixed_moments = not direct
         assert hp.layers == [4, 5, 6, 7, 8]
         for layer in hp.layers:
             p = Path(hp.stats_dir) / hp.model_name.replace("/", "_") / "wikipedia_stats"
@@ -43,11 +46,20 @@ def main(method, out):
     layers = range(32) if method == "KN" else hp.layers
     params = {k: model.get_parameter(k) for k in
               (f"model.layers.{i}.mlp.down_proj.weight" for i in layers)}
-    meta = dict(method=method, seed=592, config=digest(cfg), case_ids=[r["case_id"] for r in records],
+    meta = dict(method=method, seed=592, config=digest(cfg), case_ids=[r["case_id"] for r in records[:limit]],
                 weights=list(params), gpu=torch.cuda.get_device_name(), torch=torch.__version__,
                 snapshots={}, updates=[], unknown_targets=[])
+    if direct:
+        meta["original_solve"] = True
+        pairs = []
+        for row in records[:limit]:
+            r = row["requested_rewrite"]
+            prefix = tok.encode(r["prompt"].format(r["subject"]))
+            for key in ("target_new", "target_true"):
+                pairs.append((prefix, tok.encode(r[key]["str"], add_special_tokens=False)))
+        meta["before"] = preferences(model, tok, pairs)
     start = time.monotonic()
-    for n, row in enumerate(records, 1):
+    for n, row in enumerate(records[:limit], 1):
         item = request(row)
         item["case_id"] = row["case_id"]
         if method == "KN":
@@ -60,7 +72,12 @@ def main(method, out):
         changed = sum(w._version != v for w, v in zip(params.values(), versions))
         meta["updates"].append(changed)
         print("EDIT", n, changed, round(time.monotonic()-start, 1), flush=True)
-        if n in ((10, 50, 100) if method == "KN" else STEPS):
+        if direct and n == limit:
+            meta["after"] = preferences(model, tok, pairs)
+        save_steps = (10, 50, 100) if method == "KN" else STEPS
+        if direct:
+            save_steps = (10, 20) if method == "PMET" else (100,)
+        if n in save_steps:
             path = Path(os.environ["SNAPSHOTS"]) / f"layer-{n}.safetensors"
             tensors = {k: w.detach().bfloat16().cpu().contiguous() for k, w in params.items()}
             assert all(torch.isfinite(t).all() for t in tensors.values())
