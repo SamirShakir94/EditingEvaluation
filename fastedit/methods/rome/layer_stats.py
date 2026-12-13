@@ -2,7 +2,6 @@ import os
 from pathlib import Path
 
 import torch
-from datasets import load_dataset
 from tqdm.auto import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -95,6 +94,7 @@ def layer_stats(
     """
 
     def get_ds():
+        from datasets import load_dataset
         # Load_From_File
         # from datasets import Dataset
         # raw_ds = Dataset.from_file('XXX/XXX/wikipedia-train.arrow')

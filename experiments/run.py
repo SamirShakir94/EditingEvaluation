@@ -21,7 +21,7 @@ os.environ["FASTEDIT_ROME_ONLY"] = "1"
 from fastedit.methods.rome import ROMEHyperParams, apply_rome_to_model
 from fastedit.methods.rome import rome_main
 
-CONFIG = ROOT / "hparams/ROME/gpt2-xl.yaml"
+
 ORDERS = {"original": None, "reverse": None, "shuffle42": 42,
           "shuffle123": 123, "shuffle456": 456}
 
@@ -95,29 +95,44 @@ def main():
     p.add_argument("--order", choices=ORDERS, default="original")
     p.add_argument("--count", type=int, choices=[1, 10, 50, 100], default=50)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--method", choices=["ROME", "MEMIT"], default="ROME")
     p.add_argument("--csqa", action="store_true")
     args = p.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
     torch.manual_seed(592)
-    hp = ROMEHyperParams.from_hparams(str(CONFIG))
+    config = ROOT / "hparams" / args.method / "gpt2-xl.yaml"
+    if args.method == "MEMIT":
+        from fastedit.methods.memit import MEMITHyperParams, apply_memit_to_model, memit_main
+        from stats import cache_files
+        hp = MEMITHyperParams.from_hparams(str(config))
+        hp.stats_dir = "stats"
+        if not all(path.is_file() for path in cache_files()):
+            raise FileNotFoundError("Run experiments/stats.py to prepare covariance statistics")
+        (out/"stats.json").write_bytes(Path("stats.json").read_bytes())
+        edit, algorithm = apply_memit_to_model, memit_main
+    else:
+        hp = ROMEHyperParams.from_hparams(str(config))
+        edit, algorithm = apply_rome_to_model, rome_main
     tok = AutoTokenizer.from_pretrained("model", local_files_only=True)
     tok.pad_token = tok.eos_token
     tok.padding_side = "right"
     model = AutoModelForCausalLM.from_pretrained(
         "model", local_files_only=True, use_safetensors=True).eval().cuda()
     model.requires_grad_(False)
+    # Match the published cache key even when loaded from local files.
+    model.config._name_or_path = "gpt2-xl"
     records = json.loads(Path("counterfact.json").read_text())[:100]
     order = order_for(args.order, args.count)
     # First 4096 tokens of WikiText-2 raw test, 16 disjoint blocks (4080 predictions).
     text = "\n\n".join(pq.read_table("wiki.parquet", columns=["text"])["text"].to_pylist()[:500])
     blocks = torch.tensor(tok.encode(text, verbose=False)[:4096], device="cuda").view(16, 256)
-    meta = dict(order=args.order, case_ids=[records[i]["case_id"] for i in order],
+    meta = dict(method=args.method, order=args.order, case_ids=[records[i]["case_id"] for i in order],
                 torch=torch.__version__, gpu=torch.cuda.get_device_name(), seed=592,
                 inputs=json.loads(Path("inputs.json").read_text()),
                 git=subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"], text=True).strip(),
-                config_sha256=hashlib.sha256(CONFIG.read_bytes()).hexdigest())
+                config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
     (out/"meta.json").write_text(json.dumps(meta, indent=2))
     encoded = {i: [(kind, encode(tok, records[i], q)) for kind,q in probes(records[i])]
                for i in order}
@@ -158,9 +173,9 @@ def main():
     torch.manual_seed(592)
     for step, i in enumerate(order, 1):
         before = time.monotonic()
-        apply_rome_to_model(model, tok, [request(records[i])], hp)
+        edit(model, tok, [request(records[i])], hp)
         if step == 1:
-            (out/"contexts.json").write_text(json.dumps(rome_main.CONTEXT_TEMPLATES_CACHE))
+            (out/"contexts.json").write_text(json.dumps(algorithm.CONTEXT_TEMPLATES_CACHE))
         immediate[i] = preferences(model, tok, encoded[i][0][1])[0]
         print("EDIT", step, records[i]["case_id"], immediate[i], round(time.monotonic()-before, 3), flush=True)
         if step in (10, 50, args.count):
