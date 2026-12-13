@@ -13,6 +13,7 @@ from run import preferences
 
 
 def main(method, out):
+    easy = os.getenv("EASY_SPLIT") == "1"
     direct = os.getenv("ORIGINAL_SOLVE") == "1"
     limit = 20 if direct and method == "PMET" else 100
     if method == "KN":
@@ -30,7 +31,7 @@ def main(method, out):
         limit = 20 if method == "PMET" else 100
     if diagnostic in ("released50", "released100"):
         limit = int(diagnostic[8:])
-    seed = 42 if diagnostic in ("seed42", "released", "released50", "released100") else 592
+    seed = 42 if easy or diagnostic in ("seed42", "released", "released50", "released100") else 592
     random.seed(seed)
     torch.manual_seed(seed)
     cfg = ROOT / f"hparams/{method}/mistral-7b.yaml"
@@ -43,6 +44,11 @@ def main(method, out):
             p = Path(hp.stats_dir) / hp.model_name.replace("/", "_") / "wikipedia_stats"
             assert (p / f"model.layers.{layer}.mlp.down_proj_float32_mom2_100000.npz").exists()
     records = json.loads(Path("counterfact.json").read_text())[:100]
+    if easy:
+        ids = json.loads(Path(__file__).with_name("easyedit_ids.json").read_text())
+        full = json.loads(Path("counterfact.json").read_text())
+        records = [full[i] for i in ids]
+        assert [r["case_id"] for r in records] == ids
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
     print("TOKENIZER", type(tok).__name__, tok.padding_side, flush=True)
@@ -59,7 +65,7 @@ def main(method, out):
     layers = range(32) if method == "KN" else hp.layers
     params = {k: model.get_parameter(k) for k in
               (f"model.layers.{i}.mlp.down_proj.weight" for i in layers)}
-    meta = dict(method=method, seed=seed, diagnostic=diagnostic, config=digest(cfg), case_ids=[r["case_id"] for r in records[:limit]],
+    meta = dict(easy_split=easy, method=method, seed=seed, diagnostic=diagnostic, config=digest(cfg), case_ids=[r["case_id"] for r in records[:limit]],
                 weights=list(params), gpu=torch.cuda.get_device_name(), torch=torch.__version__,
                 snapshots={}, updates=[], unknown_targets=[])
     if direct or diagnostic:

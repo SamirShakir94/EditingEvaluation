@@ -1,6 +1,7 @@
 """Sequential ROME. Save the single modified parameter at each Table 2 step."""
 from pathlib import Path
 import json
+import os
 import random
 import sys
 import time
@@ -13,13 +14,18 @@ from mistral_inputs import WEIGHT, STEPS, digest
 
 
 def main(out):
-    random.seed(592)
-    torch.manual_seed(592)
+    easy = os.getenv("EASY_SPLIT") == "1"
+    seed = 42 if easy else 592
+    random.seed(seed)
+    torch.manual_seed(seed)
     config = ROOT / "hparams/ROME/mistral-7b.yaml"
     hp = ROMEHyperParams.from_hparams(str(config))
     assert hp.layers == [5] and hp.rewrite_module_tmp.format(5) + ".weight" == WEIGHT
     records = json.loads(Path("counterfact.json").read_text())[:100]
-    assert len({r["case_id"] for r in records}) == 100
+    if easy:
+        full = json.loads(Path("counterfact.json").read_text())
+        records = [full[i] for i in json.loads(Path(__file__).with_name("easyedit_ids.json").read_text())][:50]
+    assert len({r["case_id"] for r in records}) == len(records)
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
     tok.padding_side = "right"
@@ -29,7 +35,7 @@ def main(out):
     model.requires_grad_(False)
     model.config._name_or_path = hp.model_name
     weight = model.get_parameter(WEIGHT)
-    meta = dict(seed=592, config=digest(config), case_ids=[r["case_id"] for r in records],
+    meta = dict(seed=seed, easy_split=easy, config=digest(config), case_ids=[r["case_id"] for r in records],
                 weight=WEIGHT, dtype=str(weight.dtype), gpu=torch.cuda.get_device_name(),
                 torch=torch.__version__, snapshots={})
     start = time.monotonic()
@@ -39,7 +45,7 @@ def main(out):
         change = torch.linalg.vector_norm(weight - before).item()
         assert 0 < change < float("inf"), (n, change)
         print("EDIT", n, row["case_id"], change, round(time.monotonic()-start, 1), flush=True)
-        if n in STEPS:
+        if n in ((50,) if easy else STEPS):
             path = out / f"layer-{n}.safetensors"
             save_file({WEIGHT: weight.detach().cpu().contiguous()}, str(path))
             meta["snapshots"][n] = digest(path)
