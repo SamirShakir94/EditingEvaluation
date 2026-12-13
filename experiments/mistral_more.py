@@ -26,9 +26,11 @@ def main(method, out):
     diagnostic = os.getenv("PMET_CHECK") or os.getenv("MEMIT_CHECK")
     if diagnostic:
         assert method in ("PMET", "MEMIT") and not direct
-        assert diagnostic in ("seed42", "reverse", "no_bos", "left", "control")
+        assert diagnostic in ("seed42", "reverse", "no_bos", "left", "control", "released", "released50", "released100")
         limit = 20 if method == "PMET" else 100
-    seed = 42 if diagnostic == "seed42" else 592
+    if diagnostic in ("released50", "released100"):
+        limit = int(diagnostic[8:])
+    seed = 42 if diagnostic in ("seed42", "released", "released50", "released100") else 592
     random.seed(seed)
     torch.manual_seed(seed)
     cfg = ROOT / f"hparams/{method}/mistral-7b.yaml"
@@ -44,7 +46,7 @@ def main(method, out):
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
     print("TOKENIZER", type(tok).__name__, tok.padding_side, flush=True)
-    tok.padding_side = "left" if diagnostic == "left" else "right"
+    tok.padding_side = "left" if diagnostic in ("left", "released", "released50", "released100") else "right"
     if diagnostic == "reverse":
         records = records[:limit][::-1]
     if diagnostic == "no_bos":
@@ -88,6 +90,8 @@ def main(method, out):
         save_steps = (10, 50, 100) if method == "KN" else STEPS
         if direct or diagnostic:
             save_steps = (10, 20) if method == "PMET" else (100,)
+        if diagnostic in ("released50", "released100"):
+            save_steps = (limit,)
         if n in save_steps:
             path = Path(os.environ["SNAPSHOTS"]) / f"layer-{n}.safetensors"
             tensors = {k: w.detach().bfloat16().cpu().contiguous() for k, w in params.items()}
