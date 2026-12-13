@@ -23,8 +23,14 @@ def main(method, out):
         from fastedit.methods.pmet import PMETHyperParams as Params, apply_pmet_to_model as edit
     else:
         raise ValueError(method)
-    random.seed(592)
-    torch.manual_seed(592)
+    diagnostic = os.getenv("PMET_CHECK")
+    if diagnostic:
+        assert method == "PMET" and not direct
+        assert diagnostic in ("seed42", "reverse", "no_bos", "left", "control")
+        limit = 20
+    seed = 42 if diagnostic == "seed42" else 592
+    random.seed(seed)
+    torch.manual_seed(seed)
     cfg = ROOT / f"hparams/{method}/mistral-7b.yaml"
     hp = Params.from_hparams(str(cfg))
     if method != "KN":
@@ -37,7 +43,12 @@ def main(method, out):
     records = json.loads(Path("counterfact.json").read_text())[:100]
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
-    tok.padding_side = "right"
+    print("TOKENIZER", type(tok).__name__, tok.padding_side, flush=True)
+    tok.padding_side = "left" if diagnostic == "left" else "right"
+    if diagnostic == "reverse":
+        records = records[:limit][::-1]
+    if diagnostic == "no_bos":
+        hp.omit_target_bos = True
     model = AutoModelForCausalLM.from_pretrained(
         "mistral", torch_dtype=torch.float32, local_files_only=True,
         use_safetensors=True).eval().cuda()
@@ -46,11 +57,11 @@ def main(method, out):
     layers = range(32) if method == "KN" else hp.layers
     params = {k: model.get_parameter(k) for k in
               (f"model.layers.{i}.mlp.down_proj.weight" for i in layers)}
-    meta = dict(method=method, seed=592, config=digest(cfg), case_ids=[r["case_id"] for r in records[:limit]],
+    meta = dict(method=method, seed=seed, diagnostic=diagnostic, config=digest(cfg), case_ids=[r["case_id"] for r in records[:limit]],
                 weights=list(params), gpu=torch.cuda.get_device_name(), torch=torch.__version__,
                 snapshots={}, updates=[], unknown_targets=[])
-    if direct:
-        meta["original_solve"] = True
+    if direct or diagnostic:
+        meta["original_solve"] = direct
         pairs = []
         for row in records[:limit]:
             r = row["requested_rewrite"]
@@ -72,10 +83,10 @@ def main(method, out):
         changed = sum(w._version != v for w, v in zip(params.values(), versions))
         meta["updates"].append(changed)
         print("EDIT", n, changed, round(time.monotonic()-start, 1), flush=True)
-        if direct and n == limit:
+        if (direct or diagnostic) and n == limit:
             meta["after"] = preferences(model, tok, pairs)
         save_steps = (10, 50, 100) if method == "KN" else STEPS
-        if direct:
+        if direct or diagnostic:
             save_steps = (10, 20) if method == "PMET" else (100,)
         if n in save_steps:
             path = Path(os.environ["SNAPSHOTS"]) / f"layer-{n}.safetensors"
