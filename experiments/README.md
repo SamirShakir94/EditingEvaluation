@@ -1,6 +1,6 @@
 # Experiment commands
 
-Complete [steps 1 and 2](../README.md#1-check-the-requirements) first. Run these commands in the same Bash session from the work directory with the editing environment active. Use a fresh output directory for each run.
+Start with the [software installation](../README.md#software-installation). Stay in `work/` with the editing environment active.
 
 ## Mistral-7B v0.1
 
@@ -105,7 +105,7 @@ Omit flags for methods you skipped. Keep ROME for the baseline. Each folder cont
 
 ## Optional GPT-2 XL comparison
 
-Run the [GPT-2 XL download step](../README.md#a-gpt-2-xl-edit-order) first. Download the Wikipedia statistics and CommonsenseQA inputs. This probe compares the next token with the best answer restricted to A through E.
+Run the [GPT-2 XL download step](../README.md#gpt-2-xl-edit-order) first. Download the Wikipedia statistics and CommonsenseQA inputs. This probe compares the next token with the best answer restricted to A through E.
 
 ```bash
 python "$E/stats.py"

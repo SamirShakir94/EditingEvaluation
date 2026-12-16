@@ -1,19 +1,18 @@
-# How to run the knowledge editing experiments
+# Should We Really Edit Language Models? On the Evaluation of Edited Language Models
 
-This CSC 592 project uses [FastEdit](https://github.com/lqinfdim/EditingEvaluation) from [Should We Really Edit Language Models?](https://arxiv.org/abs/2410.18785). Choose the GPT-2 XL edit-order experiment or the Mistral-7B reproduction after setup.
+For my CSC 592 project at the University of Rhode Island, I used the authors’ [FastEdit code](https://github.com/lqinfdim/EditingEvaluation) to reproduce selected experiments from [Li et al. (NeurIPS 2024)](https://arxiv.org/abs/2410.18785). I edited facts in Mistral-7B and tested how well it answered CommonsenseQA questions afterward.
 
-## 1. Check the requirements
+My extension asks whether the order of edits affects which facts a model retains. I used ROME to apply the same 50 CounterFact edits to GPT-2 XL in five different orders.
 
-Use Linux, Bash, Git, curl, Python 3.12 with venv, and an NVIDIA GPU with a CUDA-compatible driver. For Mistral we used a 48 GB L40S or an 80 GB A100.
+## Step-by-step guide
 
-| Environment | Key versions | Full package list |
-|---|---|---|
-| GPT-2 XL and Mistral editing | PyTorch 2.5.1, Transformers 4.39.3, NumPy 1.26.4, PyArrow 18.1.0 | [Editing packages](experiments/mistral-edit.txt) |
-| Mistral generation only | PyTorch 2.5.1, Transformers 4.48.3, vLLM 0.7.3 | [Inference packages](experiments/mistral-inference.txt) |
+1. Check the [system requirements](#system-requirements).
+2. [Clone the repository and install the packages](#software-installation).
+3. In the same terminal, follow the steps for [GPT-2 XL](#gpt-2-xl-edit-order) or [Mistral-7B](#mistral-7b-reproduction).
 
-## 2. Clone and install
+## Software installation
 
-Run these commands in a new directory. The [requirements file](experiments/requirements.txt) installs the pinned editing packages. Keep the same terminal open so `$E` points to the scripts.
+Run these commands in Bash from a fresh directory. The scripts read and write files in `work/`.
 
 ```bash
 git clone https://github.com/SamirShakir94/EditingEvaluation.git
@@ -23,16 +22,15 @@ python3.12 -m venv venv
 source venv/bin/activate
 python -m pip install -r "$E/requirements.txt"
 python -m pip check
-python -c 'import torch; print(torch.cuda.get_device_name(0))'
 ```
 
-The last command should print your GPU name. Downloads and generated files stay in `work/`.
+The [requirements file](experiments/requirements.txt) installs the [editing environment](experiments/mistral-edit.txt) with PyTorch 2.5.1, Transformers 4.39.3, NumPy 1.26.4 and PyArrow 18.1.0. Mistral generation uses Transformers 4.48.3 and vLLM 0.7.3 in a [separate environment](experiments/mistral-inference.txt).
 
-## 3. Choose an experiment
+## Models and datasets
 
-### A. GPT-2 XL edit order
+### GPT-2 XL edit order
 
-Download GPT-2 XL, CounterFact and WikiText-2. Test one ROME edit before starting the full run.
+Start with a single edit to check the installation. The preparation script downloads GPT-2 XL, CounterFact and WikiText-2.
 
 ```bash
 python "$E/prepare.py"
@@ -40,7 +38,7 @@ python "$E/run.py" --count 1 --out smoke
 cat smoke/summary.jsonl
 ```
 
-Run the same 50 facts in five orders. Each command loads fresh weights. The original run continues to 100 edits for a separate comparison. The order analysis reads its 50-edit checkpoint.
+Each run starts from fresh weights. The original run continues to 100 edits. The script compares all five orders at 50 edits.
 
 ```bash
 python "$E/run.py" --count 100 --out runs/base/original
@@ -50,8 +48,12 @@ done
 python "$E/sensitivity.py" runs summary
 ```
 
-Open `summary/orders.csv` for the per-run counts and `summary/position_bins.csv` for counts grouped by edit position. Use fresh output directories for repeat runs.
+See `summary/orders.csv` for retention by run and `summary/position_bins.csv` for retention by edit position. Use fresh output directories if you repeat the experiment.
 
-### B. Mistral-7B reproduction
+### Mistral-7B reproduction
 
-Continue in `work/` with the [Mistral setup](experiments/README.md#mistral-7b-v01). It creates a second environment for generation because the Transformers versions differ. Then choose [ROME](experiments/README.md#rome-at-50-edits) or [PMET](experiments/README.md#pmet-at-20-and-100-edits) and [score the predictions](experiments/README.md#check-the-scores).
+Follow the [Mistral setup](experiments/README.md#mistral-7b-v01) to download Mistral-7B v0.1, CounterFact and CommonsenseQA. Choose [ROME](experiments/README.md#rome-at-50-edits) or [PMET](experiments/README.md#pmet-at-20-and-100-edits), then [score the predictions](experiments/README.md#check-the-scores). PMET also uses Wikipedia to estimate activation statistics.
+
+## System requirements
+
+Linux, Bash, Git, curl, Python 3.12 with venv and an NVIDIA GPU with a CUDA-compatible driver. I ran GPT-2 XL on an A100 (80 GB) and Mistral on an L40S (48 GB) or A100 (80 GB).
