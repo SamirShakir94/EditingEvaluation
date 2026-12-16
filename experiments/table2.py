@@ -27,7 +27,6 @@ def audit(folders):
     inputs = load(base / "validated7.json")
     cases = load(base / "edits.json")["case_ids"]
     assert len(set(cases)) == len(cases) == 100
-    # Check each method against the same question IDs and answer key.
     questions = labels(base / "qa-0.csv")
     for method, folder in folders.items():
         meta = load(folder / "edits.json")

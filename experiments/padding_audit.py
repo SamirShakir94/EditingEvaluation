@@ -25,7 +25,6 @@ for job, side in ((3135268, "right"), (3135272, "left"), (3135281, "left")):
         for i, p in enumerate(prompts[:-1]):
             mask = batch["attention_mask"][i]
             index = find_fact_lookup_idx(p, subject, tok, "subject_last", verbose=False)
-            # The lookup uses the prompt alone. In the batch its position is index + offset.
             offset = mask.index(1)
             shifted += int(offset != 0)
             padding += int(mask[index] == 0)
