@@ -261,6 +261,8 @@ def execute_pmet(
 
             repeat_factor = (layer_ks.size(1) // targets.size(1))
             targets = targets.repeat_interleave(repeat_factor, dim=1) #r
+            # PMET scales the correction by the square root of the number of
+            # layers left, including this one. Both solver paths use that scale.
             if getattr(hparams, "fixed_moments", False):
                 from ...util.fixed_moments import adjusted_keys
                 adj = adjusted_keys(layer, cov, hparams.mom2_update_weight, layer_ks)

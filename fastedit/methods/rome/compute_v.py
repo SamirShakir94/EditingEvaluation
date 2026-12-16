@@ -188,7 +188,8 @@ def compute_v(
         fact_token_strategy=hparams.fact_token,
     )
 
-    # Solving the linear system to compute the right vector
+    # On this input the update contributes (cur_input · u) times v.
+    # Dividing by that projection makes the change equal target - cur_output.
     right_vector = (target - cur_output) / torch.dot(cur_input, left_vector)
     print(f"Delta norm: {(target - cur_output).norm().item()}")
     print(

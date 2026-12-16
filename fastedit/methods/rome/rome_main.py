@@ -42,6 +42,8 @@ def apply_rome_to_model(
 
     with torch.no_grad():
         for w_name, (delta_u, delta_v) in deltas.items():
+            # The outer product changes the output most for inputs aligned with u.
+            # GPT-2 and Mistral store the projection weights in opposite orientations.
             upd_matrix = delta_u.unsqueeze(1) @ delta_v.unsqueeze(0)
             w = nethook.get_parameter(model, w_name)
             upd_matrix = upd_matrix_match_shape(upd_matrix, w.shape)
@@ -134,7 +136,8 @@ def execute_rome(
                 right_vector.detach(),
             )
 
-    # Restore state of original model
+    # Later layers saw the earlier updates. Roll them back here so
+    # apply_rome_to_model adds each update only once.
     with torch.no_grad():
         for k, v in weights.items():
             v[...] = weights_copy[k]

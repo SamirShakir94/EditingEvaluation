@@ -33,6 +33,8 @@ def apply_kn_to_model(
     target = request_rewrite["target_new"]
 
     # kn.model = kn.model.to(kn.device)
+    # Use the original answer to locate the neurons involved in recalling it.
+    # The replacement answer enters only when editing their weights.
     refined_neurons = kn.get_refined_neurons(
         text,
         ground_truth,

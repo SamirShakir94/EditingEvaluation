@@ -179,6 +179,8 @@ def execute_memit(
             fact_token_strategy=hparams.fact_token,
             track='out'
         ).T
+        # Earlier layers have already moved the hidden state toward zs.
+        # Recompute the gap before assigning this layer its share.
         targets = zs - cur_zs
         print("z error", torch.linalg.norm(targets, dim=0).mean())
 
@@ -207,6 +209,8 @@ def execute_memit(
             targets.double(),
         )
 
+        # The Wikipedia statistics stay fixed across edits. Only the new keys
+        # change, so adjusted_keys can reuse the layer's factorization.
         if getattr(hparams, "fixed_moments", False):
             from ...util.fixed_moments import adjusted_keys
             adj_k = adjusted_keys(layer, cov, hparams.mom2_update_weight, layer_ks)

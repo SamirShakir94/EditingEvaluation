@@ -62,7 +62,8 @@ def compute_zs(
         padding=True,
     ).to("cuda")
 
-    # Compute rewriting targets
+    # The target span and subject index assume the prompt starts at column 0.
+    # With left padding both can land too early in the row.
     rewriting_targets = torch.tensor(-100, device="cuda").repeat(
         len(rewriting_prompts), *input_tok["input_ids"].shape[1:]
     )
