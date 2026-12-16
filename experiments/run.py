@@ -27,6 +27,7 @@ ORDERS = {"original": None, "reverse": None, "shuffle42": 42,
 
 
 def order_for(label, n):
+    # Select the same first n facts before shuffling. The order seed only changes positions.
     ids = list(range(n))
     if label == "reverse":
         ids.reverse()
@@ -72,6 +73,7 @@ def preferences(model, tok, pairs):
             pos += len(suffix)
     if not all(map(math.isfinite, scores)):
         raise ArithmeticError("Non-finite model scores")
+    # encode() puts the requested answer first. A positive margin favors the edit.
     return [a-b for a, b in zip(scores[::2], scores[1::2])]
 
 
@@ -155,6 +157,7 @@ def main():
         def rate(xs):
             return sum(xs)/len(xs)
         hits = [immediate[i] > 0 for i in subset] if step else []
+        # Only count an edit as retained if it won immediately and still wins now.
         retained = [v > 0 for hit,v in zip(hits,scores["direct"]) if hit]
         row = dict(step=step, n=len(subset), ppl=perplexity(model, blocks),
                    direct=rate([x>0 for x in scores["direct"]]),
@@ -173,6 +176,7 @@ def main():
     torch.manual_seed(592)
     for step, i in enumerate(order, 1):
         before = time.monotonic()
+        # Update the same model in place so later edits can interfere with earlier ones.
         edit(model, tok, [request(records[i])], hp)
         if step == 1:
             (out/"contexts.json").write_text(json.dumps(algorithm.CONTEXT_TEMPLATES_CACHE))

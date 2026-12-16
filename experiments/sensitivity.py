@@ -58,6 +58,8 @@ def collect(root, dest):
                               earliest=int(earliest["position"]), latest=int(latest["position"]),
                               early_hit=int(float(earliest["new_minus_true"]) > 0),
                               late_hit=int(float(latest["new_minus_true"]) > 0)))
+    # Pool ten positions from each of five runs at the 50-edit checkpoint.
+    # These are 50 observations per bin, potentially including a fact more than once.
     bins = []
     for start in range(1, 51, 10):
         batch = [r for group in conditions.values() for r in group.values()
