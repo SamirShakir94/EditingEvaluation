@@ -58,6 +58,7 @@ class Commonsense:
                 kv = tuple(tuple(x.expand(n,-1,-1,-1) for x in layer) for layer in past)
                 hidden = model.transformer(t, past_key_values=kv, use_cache=False).last_hidden_state
                 logits = model.lm_head(hidden[range(n), [len(q)-1 for q in batch]])
+                # Compare the unrestricted next token with the best of A through E.
                 top = logits.argmax(-1).tolist()
                 choice = logits[:,self.labels].argmax(-1).tolist()
                 for j, token in enumerate(top):

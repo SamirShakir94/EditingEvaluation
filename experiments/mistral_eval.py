@@ -12,6 +12,8 @@ from mistral_inputs import prompts, STEPS, WEIGHT, digest
 
 
 def parse(text):
+    # A stray capital in a word like Dutch can score as D. Keep the explicit
+    # answer separately so we can spot this when generation breaks down.
     letters = re.findall("[A-E]", text)
     explicit = re.findall(r"(?i:\banswer is)\s*\(?([A-E])\b", text)
     return (letters or [""])[-1], (explicit or [""])[-1]

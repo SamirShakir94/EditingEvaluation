@@ -38,6 +38,8 @@ def main(method, out):
     hp = Params.from_hparams(str(cfg))
     if method != "KN":
         hp.stats_dir = "stats"
+        # MEMIT spreads an update across layers. PMET optimizes attention and
+        # MLP targets, then writes the MLP weights. Both reuse Wikipedia statistics.
         hp.fixed_moments = not direct
         assert hp.layers == [4, 5, 6, 7, 8]
         for layer in hp.layers:
@@ -84,6 +86,8 @@ def main(method, out):
         if method == "KN":
             item["prompt"] = item["prompt"].format(item["subject"])
             item["ground_truth"] = row["requested_rewrite"]["target_true"]["str"]
+            # KN selects neurons by attribution. Its single-token lookup can map
+            # a whole answer to the unknown token, so record these cases separately.
             if tok.convert_tokens_to_ids(item["target_new"]) == tok.unk_token_id:
                 meta["unknown_targets"].append(n)
         versions = [w._version for w in params.values()]

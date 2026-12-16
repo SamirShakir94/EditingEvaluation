@@ -41,6 +41,8 @@ def main(out):
     start = time.monotonic()
     for n, row in enumerate(records, 1):
         before = weight.detach().clone()
+        # ROME makes a rank-one update to the layer 5 MLP output matrix.
+        # Saving that matrix is enough to replay this checkpoint on the base model.
         apply_rome_to_model(model, tok, [request(row)], hp)
         change = torch.linalg.vector_norm(weight - before).item()
         assert 0 < change < float("inf"), (n, change)
