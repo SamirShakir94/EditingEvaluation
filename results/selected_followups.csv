@@ -1,0 +1,4 @@
+method,edits,split,seed,padding,gpu,questions,correct,missing,paper_pct,reproduced_pct,gap_pp,job
+ROME,50,EasyEdit,42,right,NVIDIA A100-SXM4-80GB,1221,518,0,41.85,42.42,+0.57,3135294
+PMET,20,ROME raw,42,left,NVIDIA L40S,1221,0,1221,0.00,0.00,+0.00,3135281
+PMET,100,ROME raw,42,left,NVIDIA L40S,1221,0,1221,0.00,0.00,+0.00,3135279
