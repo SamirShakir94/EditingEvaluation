@@ -54,8 +54,11 @@ def main(method, out):
     tok = AutoTokenizer.from_pretrained("mistral", local_files_only=True)
     tok.pad_token = tok.eos_token
     print("TOKENIZER", type(tok).__name__, tok.padding_side, flush=True)
+    # The 'released' runs keep Mistral's default left padding for PMET.
+    # The original comparison used right padding for every method.
     tok.padding_side = "left" if diagnostic in ("left", "released", "released50", "released100") else "right"
     if diagnostic == "reverse":
+        # Slice first so reversing a 20-edit run still uses the same 20 facts.
         records = records[:limit][::-1]
     if diagnostic == "no_bos":
         hp.omit_target_bos = True

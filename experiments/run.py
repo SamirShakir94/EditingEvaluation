@@ -62,6 +62,7 @@ def preferences(model, tok, pairs):
         for i, (prefix, suffix) in enumerate(group):
             t[i, :len(data[i])] = torch.tensor(data[i], device="cuda")
             rows.extend([i]*len(suffix))
+            # The last prompt token predicts the first answer token.
             cols.extend(range(len(prefix)-1, len(data[i])-1))
             targets.extend(suffix)
         # Right padding cannot affect earlier positions under causal attention.
@@ -69,6 +70,7 @@ def preferences(model, tok, pairs):
         ll = logits.log_softmax(-1)[range(len(rows)), targets].tolist()
         pos = 0
         for _, suffix in group:
+            # Summing log probabilities would penalize longer answers.
             scores.append(sum(ll[pos:pos+len(suffix)])/len(suffix))
             pos += len(suffix)
     if not all(map(math.isfinite, scores)):
@@ -144,6 +146,7 @@ def main():
         benchmark = Commonsense(tok, out)
 
     def snapshot(step):
+        # Score every fact at baseline. After editing, score only the facts seen so far.
         subset = order[:step] if step else order
         keys = [(i,k,pair) for i in subset for k,pair in encoded[i]]
         values = preferences(model, tok, [x for _,_,pair in keys for x in pair])

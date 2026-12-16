@@ -47,6 +47,7 @@ def prompts():
         assert "".join(c["label"] for c in q["choices"]) == "ABCDE"
         options = "".join(f" ({c['label']}) {c['text']}" for c in q["choices"])
         query = "Q: " + q["stem"].strip() + " Answer Choices:" + options + "\nA:"
+        # Keep the answer key separate. Only the seven examples include solutions.
         rows.append((r["id"], r["answerKey"], prefix + query))
     assert len(rows) == len({r[0] for r in rows}) == 1221
     return rows

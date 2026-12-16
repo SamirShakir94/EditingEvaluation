@@ -40,6 +40,7 @@ def capture(i):
         stat = stats[i].mom2
         if stat.mom2 is None:
             stat.mom2 = x.new_zeros(14336, 14336)
+        # Sum X.T @ X across batches so each real token has equal weight.
         stat.mom2.addmm_(x.T, x)
         stat.count += len(x)
     return hook

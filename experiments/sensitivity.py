@@ -28,12 +28,14 @@ def collect(root, dest):
                 continue
             if summary["order"] == "original":
                 originals.append(summary)
+            # The original run continues to 100. All five orders share the first 50 facts.
             if summary["edits"] != 50:
                 continue
             label = summary["order"]
             assert label in LABELS and label not in conditions
             contexts.add((path.parent/"contexts.json").read_bytes())
             provenance.add((meta["git"], meta["config_sha256"], meta["seed"], meta["inputs"]["cf"]))
+            # Match by case ID across runs. Position 1 can be a different fact each time.
             conditions[label] = {int(c["case_id"]): c for c in cases}
             rows.append(summary)
     assert len(contexts) == len(provenance) == 1
@@ -85,6 +87,7 @@ def collect(root, dest):
     export_table(dest/"orders.csv", sorted(rows,key=lambda r: LABELS.index(r["order"])))
     export_table(dest/"matched_cases.csv", detail)
     export_table(dest/"paired_changes.csv", [contrast(label) for label in LABELS])
+    # Only counts 1 through 4 mean the answer depended on the order.
     counts = [sum(r["orders_favoring_target"] == n for r in detail) for n in range(6)]
     print("Counts by number of orders favoring the edit (0–5):", counts)
     print("Mixed outcomes:", sum(counts[1:5]))

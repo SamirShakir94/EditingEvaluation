@@ -25,9 +25,11 @@ def parse_run(path):
         ids = set(order[:step or len(order)])
         assert {int(x["case_id"]) for x in rows} == ids
         assert all(order[int(x["position"])-1] == int(x["case_id"]) for x in rows)
+        # Use the same facts for the before and after scores at each checkpoint.
         matched = [x for x in base if int(x["case_id"]) in ids]
         line = dict(order=meta["order"], edits=step, n=len(ids), ppl=round(row["ppl"], 4))
         for kind in ("direct", "para", "neighbor"):
+            # For a related subject we want the original answer, so a negative margin wins.
             sign = -1 if kind == "neighbor" else 1
             def success(group):
                 values = [sign * float(x["new_minus_true"]) for x in group if x["kind"] == kind]
