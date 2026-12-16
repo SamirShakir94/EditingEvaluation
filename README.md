@@ -1,12 +1,19 @@
-# Running knowledge editing experiments
+# How to run the knowledge editing experiments
 
-CSC 592 · University of Rhode Island · Fork of [EditingEvaluation](https://github.com/lqinfdim/EditingEvaluation)
+This CSC 592 project uses [FastEdit](https://github.com/lqinfdim/EditingEvaluation) from [Should We Really Edit Language Models?](https://arxiv.org/abs/2410.18785). Choose the GPT-2 XL edit-order experiment or the Mistral-7B reproduction after setup.
 
-Use this repository to test how edit order affects GPT-2 XL or reproduce selected Mistral-7B results from [Table 2 of the paper](https://arxiv.org/pdf/2410.18785#page=23). Both experiments use CounterFact and the authors’ [FastEdit implementations](fastedit/methods/).
+## 1. Check the requirements
 
-## Quick start
+Use Linux, Bash, Git, curl, Python 3.12 with venv, and an NVIDIA GPU with a CUDA-compatible driver. For Mistral we used a 48 GB L40S or an 80 GB A100.
 
-Use Linux with Bash, Git, Python 3.12, venv and a CUDA GPU. Start in a fresh directory. The commands keep downloads and outputs in `work/`, outside the repository.
+| Environment | Key versions | Full package list |
+|---|---|---|
+| GPT-2 XL and Mistral editing | PyTorch 2.5.1, Transformers 4.39.3, NumPy 1.26.4, PyArrow 18.1.0 | [Editing packages](experiments/mistral-edit.txt) |
+| Mistral generation only | PyTorch 2.5.1, Transformers 4.48.3, vLLM 0.7.3 | [Inference packages](experiments/mistral-inference.txt) |
+
+## 2. Clone and install
+
+Run these commands in a new directory. The [requirements file](experiments/requirements.txt) installs the pinned editing packages. Keep the same terminal open so `$E` points to the scripts.
 
 ```bash
 git clone https://github.com/SamirShakir94/EditingEvaluation.git
@@ -14,16 +21,18 @@ E="$PWD/EditingEvaluation/experiments"
 mkdir work && cd work
 python3.12 -m venv venv
 source venv/bin/activate
-python -m pip install -r "$E/mistral-edit.txt"
+python -m pip install -r "$E/requirements.txt"
 python -m pip check
 python -c 'import torch; print(torch.cuda.get_device_name(0))'
 ```
 
-Keep this shell open. For Mistral only, skip to the [Mistral instructions](experiments/README.md#mistral-7b-v01).
+The last command should print your GPU name. Downloads and generated files stay in `work/`.
 
-## Run the edit-order experiment
+## 3. Choose an experiment
 
-Download GPT-2 XL, CounterFact and WikiText-2. Run one ROME edit to check the setup. The two records in `smoke/summary.jsonl` show the model before and after that edit.
+### A. GPT-2 XL edit order
+
+Download GPT-2 XL, CounterFact and WikiText-2. Test one ROME edit before starting the full run.
 
 ```bash
 python "$E/prepare.py"
@@ -31,7 +40,7 @@ python "$E/run.py" --count 1 --out smoke
 cat smoke/summary.jsonl
 ```
 
-Start from fresh weights for each order. The original run continues to 100 edits for a separate comparison. The analysis uses its **50-edit checkpoint** so all five runs include the same 50 facts.
+Run the same 50 facts in five orders. Each command loads fresh weights. The original run continues to 100 edits for a separate comparison. The order analysis reads its 50-edit checkpoint.
 
 ```bash
 python "$E/run.py" --count 100 --out runs/base/original
@@ -39,21 +48,10 @@ for order in reverse shuffle42 shuffle123 shuffle456; do
   python "$E/run.py" --count 50 --order "$order" --out "runs/extension/$order"
 done
 python "$E/sensitivity.py" runs summary
-cat summary/position_bins.csv
 ```
 
-Open [orders.csv](results/orders.csv) to compare runs or [position_bins.csv](results/position_bins.csv) to compare editing positions. An edit counts as retained if the requested answer scores higher than the original immediately and again after 50 edits. We compare mean log probability per token.
+Open `summary/orders.csv` for the per-run counts and `summary/position_bins.csv` for counts grouped by edit position. Use fresh output directories for repeat runs.
 
-Across the five runs, **32 of 50** edits in the first ten positions survived, compared with **50 of 50** in the last ten. Each group includes ten observations per run. [View the position chart](results/positions.png).
+### B. Mistral-7B reproduction
 
-## Run the Mistral follow-ups
-
-[Prepare Mistral and run ROME or PMET](experiments/README.md#mistral-7b-v01). The guide includes the separate inference environment, checkpoint settings and scoring commands.
-
-| Selected CommonsenseQA checkpoints | Paper | Follow-up |
-|---|---:|---:|
-| ROME, 50 edits | 41.85% | 42.42% |
-| PMET, 20 edits | 0.00% | 0.00% |
-| PMET, 100 edits | 0.00% | 0.00% |
-
-Both methods used seed 42. ROME used the EasyEdit fact order and PMET used raw CounterFact with left padding. At both PMET checkpoints, the parser found no answer choice in any of the 1,221 responses. Other checkpoints and methods differed from the paper. See the [full follow-up data](results/diagnostics.csv) for context.
+Continue in `work/` with the [Mistral setup](experiments/README.md#mistral-7b-v01). It creates a second environment for generation because the Transformers versions differ. Then choose [ROME](experiments/README.md#rome-at-50-edits) or [PMET](experiments/README.md#pmet-at-20-and-100-edits) and [score the predictions](experiments/README.md#check-the-scores).

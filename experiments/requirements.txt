@@ -1,7 +1,2 @@
-torch==2.5.1
-transformers==4.39.3
-numpy==1.26.4
-pyyaml==6.0.2
-matplotlib==3.9.4
-huggingface-hub==0.26.5
-pyarrow==18.1.0
+# Full editing environment for GPT-2 XL and Mistral.
+-r mistral-edit.txt
